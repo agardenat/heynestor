@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.1.2] - 2026-12-28
+- Ajout : `HEYNESTOR_CLASS`, nom d'application vu par le bureau (Linux).
+
 ## [0.1.1] - 2026-12-28
 - Ajout : paquets `.deb` et `.rpm`.
 - Ajout : Windows (Chrome, Chromium, Brave, Edge).

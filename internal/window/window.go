@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -14,9 +15,21 @@ type Finder struct {
 	GOOS     string
 	Home     string
 	Cache    string
+	Class    string
 	Programs []string
 	LookPath func(string) (string, error)
 	Exists   func(string) bool
+}
+
+const DefaultClass = "heynestor"
+
+var classes = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
+
+func class(name string) string {
+	if classes.MatchString(name) {
+		return name
+	}
+	return DefaultClass
 }
 
 func System() Finder {
@@ -28,7 +41,7 @@ func System() Finder {
 			programs = append(programs, v)
 		}
 	}
-	return Finder{GOOS: runtime.GOOS, Home: home, Cache: cache, Programs: programs, LookPath: exec.LookPath, Exists: func(p string) bool {
+	return Finder{GOOS: runtime.GOOS, Home: home, Cache: cache, Class: class(os.Getenv("HEYNESTOR_CLASS")), Programs: programs, LookPath: exec.LookPath, Exists: func(p string) bool {
 		_, err := os.Stat(p)
 		return err == nil
 	}}
@@ -86,7 +99,7 @@ func (f Finder) Command(url, browser string) (args []string, app bool, err error
 			"--app=" + url,
 			"--user-data-dir=" + f.profile(browser),
 			"--window-size=480,860",
-			"--class=heynestor",
+			"--class=" + f.Class,
 			"--no-first-run",
 			"--no-default-browser-check",
 			"--disable-extensions",

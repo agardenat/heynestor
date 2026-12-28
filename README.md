@@ -38,6 +38,8 @@ sudo dnf install ./heynestor-<version>-1.x86_64.rpm
 
 La fenêtre s'ouvre avec Chrome, Chromium, Brave ou Edge ; sinon, un onglet s'ouvre dans le navigateur par défaut.
 
+Sous Linux, `HEYNESTOR_CLASS` donne le nom d'application vu par le bureau (`heynestor` par défaut), à reprendre dans `StartupWMClass` d'un fichier `.desktop`.
+
 ## Démonstration
 
 ```sh

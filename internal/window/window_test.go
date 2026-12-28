@@ -8,7 +8,7 @@ import (
 )
 
 func finder(goos string, present ...string) Finder {
-	return Finder{GOOS: goos, Home: "/home/ada", Cache: "/home/ada/.cache", Programs: []string{`C:\Program Files`, `C:\Program Files (x86)`},
+	return Finder{GOOS: goos, Home: "/home/ada", Cache: "/home/ada/.cache", Class: "ada", Programs: []string{`C:\Program Files`, `C:\Program Files (x86)`},
 		LookPath: func(n string) (string, error) {
 			for _, p := range present {
 				if p == "/usr/bin/"+n || p == "/snap/bin/"+n {
@@ -51,8 +51,19 @@ func TestCommand(t *testing.T) {
 		if app && !slices.Contains(args, "--user-data-dir="+filepath.FromSlash(c.profile)) {
 			t.Errorf("%s : profil absent de %v", c.name, args)
 		}
+		if app && !slices.Contains(args, "--class=ada") {
+			t.Errorf("%s : nom d'application absent de %v", c.name, args)
+		}
 	}
 	if _, _, err := finder("linux").Command("http://127.0.0.1:1/", ""); err == nil {
 		t.Error("aucun navigateur : erreur attendue")
+	}
+}
+
+func TestClass(t *testing.T) {
+	for in, want := range map[string]string{"": DefaultClass, "ada": "ada", "org.exemple.Ada-2": "org.exemple.Ada-2", "-x": DefaultClass, "a b": DefaultClass, "a\n": DefaultClass} {
+		if got := class(in); got != want {
+			t.Errorf("%q : %q, attendu %q", in, got, want)
+		}
 	}
 }
