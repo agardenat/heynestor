@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>heynestor</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<section id="stage">
+  <canvas id="avatar" aria-hidden="true"></canvas>
+  <div id="status" role="status">
+    <span id="state"></span>
+    <span id="sources"></span>
+  </div>
+  <div id="delay" hidden><i></i></div>
+</section>
+<section id="log" role="log" tabindex="0"></section>
+<form id="ask" autocomplete="off">
+  <button type="button" id="mic" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4M8.500 21h7"/><path class="off" d="M4 4l16 16"/></svg>
+  </button>
+  <input id="text" type="text" maxlength="4000" spellcheck="true">
+  <button type="submit" id="send">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+  </button>
+  <button type="button" id="stop" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+  </button>
+</form>
+</body>
+</html>
