@@ -1,0 +1,44 @@
+name: install
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  unix:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - run: curl -fsSL https://raw.githubusercontent.com/agardenat/heynestor/main/install.sh | sh
+      - run: heynestor version
+      - run: curl -fsSL https://raw.githubusercontent.com/agardenat/heynestor/main/install.sh | sh
+
+  windows:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - run: |
+          irm https://raw.githubusercontent.com/agardenat/heynestor/main/install.ps1 | iex
+          heynestor version
+          irm https://raw.githubusercontent.com/agardenat/heynestor/main/install.ps1 | iex
+      - run: |
+          $path = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (($path -split ';') -notcontains "$env:LOCALAPPDATA\Programs\heynestor") { throw 'PATH utilisateur non modifié' }
