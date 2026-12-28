@@ -42,6 +42,8 @@ La fenêtre s'ouvre avec Chrome, Chromium, Brave ou Edge ; sinon, un onglet s'ou
 
 `--fade 8s` ou `HEYNESTOR_FADE=8s` : après 8 secondes de repos, seul le personnage reste visible. La fenêtre redevient solide quand l'assistant travaille, répond ou pose une question, et au survol de la souris. L'état `hearing` ne la réveille pas.
 
+La fenêtre se déplace en tirant sur le personnage. L'épingle la garde au premier plan (macOS et Linux sous X11) ; le clic droit sur le personnage ouvre le menu de fenêtre du bureau (Linux). Place, taille et épingle sont retenues.
+
 Sous Linux (WebKitGTK 4.1 et un bureau composité) et macOS, heynestor ouvre alors sa propre fenêtre ; ailleurs, ou si elle ne peut pas s'ouvrir, le navigateur est utilisé sans transparence.
 
 ## Nom d'application

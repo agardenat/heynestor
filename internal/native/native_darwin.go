@@ -25,6 +25,8 @@ const (
 	shiftKey        = 1 << 17
 	hoverEvery      = 0.15
 	hoverMisses     = 4
+	levelNormal     = 0
+	levelFloating   = 3
 )
 
 type point struct{ X, Y float64 }
@@ -100,9 +102,17 @@ func run(o Options, ready func() error) (err error) {
 			}
 		}
 	}
+	pin := func(on bool) {
+		level := levelNormal
+		if on {
+			level = levelFloating
+		}
+		win.Send(sel("setLevel:"), level)
+		web.Send(sel("evaluateJavaScript:completionHandler:"), str(pinned(on)), objc.ID(0))
+	}
 	delegate, err := objc.RegisterClass("HeynestorDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
 		{Cmd: sel("userContentController:didReceiveScriptMessage:"), Fn: func(_ objc.ID, _ objc.SEL, _, message objc.ID) {
-			switch text(message.Send(sel("body")).Send(sel("description"))) {
+			switch verb := text(message.Send(sel("body")).Send(sel("description"))); verb {
 			case "move":
 				if e := app.Send(sel("currentEvent")); e != 0 {
 					win.Send(sel("performWindowDragWithEvent:"), e)
@@ -111,6 +121,13 @@ func run(o Options, ready func() error) (err error) {
 				win.Send(sel("miniaturize:"), objc.ID(0))
 			case "close":
 				win.Send(sel("close"))
+			case "ready":
+				last, known := load(o.Place)
+				pin(known && last.Pin)
+			case "pin", "unpin":
+				on := verb == "pin"
+				pin(on)
+				save(o.Place, place{W: width, H: height, Pin: on})
 			case "ghost":
 				buttons(true)
 			case "solid":

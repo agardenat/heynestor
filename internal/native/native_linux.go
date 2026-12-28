@@ -3,6 +3,7 @@ package native
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"unsafe"
@@ -13,13 +14,14 @@ import (
 const (
 	Supported = true
 
-	saveEvery    = 2000
+	saveEvery    = 1000
 	accelerated  = 1
 	leftButton   = 1
 	fullScreen   = 1 << 4
 	maximized    = 1 << 2
 	tiled        = 1 << 8
 	iconified    = 1 << 1
+	rightButton  = 3
 	placedStates = fullScreen | maximized | tiled | iconified
 )
 
@@ -30,6 +32,8 @@ type rgba struct{ r, g, b, a float64 }
 type rect struct{ x, y, w, h int32 }
 
 type gtk struct {
+	click uintptr
+
 	setProgname   func(string)
 	setClass      func(string)
 	initCheck     func(uintptr, uintptr) int32
@@ -49,6 +53,14 @@ type gtk struct {
 	windowGetSize func(uintptr, *int32, *int32)
 	windowMini    func(uintptr)
 	windowClose   func(uintptr)
+	windowAbove   func(uintptr, int32)
+	windowMenu    func(uintptr, uintptr) int32
+	eventCopy     func(uintptr) uintptr
+	eventFree     func(uintptr)
+	eventButton   func(uintptr, *uint32) int32
+	typeName      func(uintptr) string
+	atom          func(string, int32) uintptr
+	property      func(uintptr, uintptr, uintptr, uint64, uint64, int32, uintptr, uintptr, *int32, *uintptr) int32
 	dragMove      func(uintptr, int32, int32, int32, uint32)
 	dragSize      func(uintptr, int32, int32, int32, int32, uint32)
 	paintable     func(uintptr, int32)
@@ -76,6 +88,7 @@ type gtk struct {
 	webSettings func(uintptr) uintptr
 	webContent  func(uintptr) uintptr
 	webTitle    func(uintptr) string
+	webScript   func(uintptr, string, int, uintptr, uintptr, uintptr, uintptr, uintptr)
 	hardware    func(uintptr, int32)
 	webgl       func(uintptr, int32)
 	register    func(uintptr, string) int32
@@ -126,6 +139,15 @@ func bind() (g *gtk, err error) {
 		"gtk_window_get_size":                              &g.windowGetSize,
 		"gtk_window_iconify":                               &g.windowMini,
 		"gtk_window_close":                                 &g.windowClose,
+		"gtk_window_set_keep_above":                        &g.windowAbove,
+		"gdk_window_show_window_menu":                      &g.windowMenu,
+		"gdk_event_copy":                                   &g.eventCopy,
+		"gdk_event_free":                                   &g.eventFree,
+		"gdk_event_get_button":                             &g.eventButton,
+		"g_type_name_from_instance":                        &g.typeName,
+		"gdk_atom_intern":                                  &g.atom,
+		"gdk_property_get":                                 &g.property,
+		"webkit_web_view_evaluate_javascript":              &g.webScript,
 		"gtk_window_begin_move_drag":                       &g.dragMove,
 		"gtk_window_begin_resize_drag":                     &g.dragSize,
 		"gtk_widget_set_app_paintable":                     &g.paintable,
@@ -191,6 +213,21 @@ func (g *gtk) visible(p place) bool {
 	return false
 }
 
+func (g *gtk) above(win uintptr) bool {
+	w := g.getWindow(win)
+	if w == 0 {
+		return false
+	}
+	var size int32
+	var data uintptr
+	if g.property(w, g.atom("_NET_WM_STATE", 0), g.atom("ATOM", 0), 0, 1024, 0, 0, 0, &size, &data) == 0 || data == 0 {
+		return false
+	}
+	defer g.free(data)
+	first := *(**uintptr)(unsafe.Pointer(&data))
+	return slices.Contains(unsafe.Slice(first, int(size)/int(unsafe.Sizeof(data))), g.atom("_NET_WM_STATE_ABOVE", 0))
+}
+
 func (g *gtk) where(win uintptr) (place, bool) {
 	w := g.getWindow(win)
 	if w == 0 || g.state(w)&placedStates != 0 {
@@ -199,6 +236,7 @@ func (g *gtk) where(win uintptr) (place, bool) {
 	var p place
 	g.windowGetPos(win, &p.X, &p.Y)
 	g.windowGetSize(win, &p.W, &p.H)
+	p.Pin = g.above(win)
 	return p, true
 }
 
@@ -215,6 +253,14 @@ func (g *gtk) order(win uintptr, message string) {
 		}
 	case "minimize":
 		g.windowMini(win)
+	case "pin":
+		g.windowAbove(win, 1)
+	case "unpin":
+		g.windowAbove(win, 0)
+	case "menu":
+		if g.click != 0 {
+			g.windowMenu(g.getWindow(win), g.click)
+		}
 	case "close":
 		g.windowClose(win)
 	}
@@ -249,16 +295,27 @@ func run(o Options, ready func() error) error {
 	} else {
 		g.windowSize(win, width, height)
 	}
+	if known && last.Pin {
+		g.windowAbove(win, 1)
+	}
 
 	web := g.webNew(g.contextNew())
 	g.webColor(web, &rgba{})
 	settings := g.webSettings(web)
 	g.webgl(settings, 1)
 	g.hardware(settings, accelerated)
+	pin := known && last.Pin
+	tell := func() {
+		g.webScript(web, pinned(pin), -1, 0, 0, 0, 0, 0)
+	}
 	content := g.webContent(web)
 	g.on(content, "script-message-received::"+bridge, func(_, result, _ uintptr) uintptr {
 		text := g.text(g.result(result))
-		g.order(win, goString(text))
+		if m := goString(text); m == "ready" {
+			tell()
+		} else {
+			g.order(win, m)
+		}
 		g.free(text)
 		return 0
 	})
@@ -268,6 +325,16 @@ func run(o Options, ready func() error) error {
 	g.on(web, "notify::title", func(_, _, _ uintptr) uintptr {
 		if t := g.webTitle(web); t != "" {
 			g.windowTitle(win, t)
+		}
+		return 0
+	})
+	g.on(web, "button-press-event", func(_, event, _ uintptr) uintptr {
+		var button uint32
+		if g.eventButton(event, &button) != 0 && button == rightButton {
+			if g.click != 0 {
+				g.eventFree(g.click)
+			}
+			g.click = g.eventCopy(event)
 		}
 		return 0
 	})
@@ -286,6 +353,10 @@ func run(o Options, ready func() error) error {
 		return 0
 	})
 	remember := func() {
+		if on := g.above(win); on != pin {
+			pin = on
+			tell()
+		}
 		if p, ok := g.where(win); ok && p != last {
 			last = p
 			save(o.Place, p)
@@ -302,6 +373,9 @@ func run(o Options, ready func() error) error {
 	g.add(win, web)
 	if err := ready(); err != nil {
 		return err
+	}
+	if g.typeName(g.display()) != "GdkX11Display" {
+		o.URL += "#nopin"
 	}
 	g.webLoad(web, o.URL)
 	g.showAll(win)

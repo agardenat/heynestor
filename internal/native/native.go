@@ -28,6 +28,7 @@ type Options struct {
 
 type place struct {
 	X, Y, W, H int32
+	Pin        bool
 }
 
 func init() {
@@ -63,6 +64,10 @@ func load(path string) (place, bool) {
 		return place{}, false
 	}
 	return p, true
+}
+
+func pinned(on bool) string {
+	return fmt.Sprintf(`dispatchEvent(new CustomEvent("pin",{detail:%t}))`, on)
 }
 
 func save(path string, p place) {

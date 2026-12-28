@@ -75,7 +75,9 @@ svg { width: 20px; height: 20px; display: block; margin: auto; fill: none; strok
 #frame { position: fixed; inset: 8px 8px auto auto; z-index: 2; display: flex; gap: 4px; }
 #frame button { width: 28px; height: 28px; border-color: transparent; }
 #frame svg { width: 16px; height: 16px; }
-.framed.mac #frame { display: none; }
+#frame #pin[aria-pressed="true"] { background: var(--line); }
+#frame #pin[aria-pressed="true"] svg { fill: currentColor; }
+.framed.mac :is(#minimize, #close) { display: none; }
 .native { contain: paint; }
 .framed { border-radius: 12px; }
 .framed #stage { cursor: grab; user-select: none; -webkit-user-select: none; }

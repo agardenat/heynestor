@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.1] - 2026-12-28
+- Ajout : épingle, fenêtre gardée au premier plan (macOS, Linux sous X11).
+- Ajout : menu de fenêtre du bureau au clic droit sur le personnage (Linux).
+- Correction : `install.sh` avec une liste de paquets périmée.
+
 ## [0.2.0] - 2026-12-28
 - Ajout : `--fade` et `HEYNESTOR_FADE`, fond transparent au repos (Linux, macOS).
 - Ajout : fenêtre propre à heynestor, sans navigateur, quand le fond transparent est demandé.

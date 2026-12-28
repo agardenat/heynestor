@@ -38,7 +38,7 @@ function dress(t) {
   $("text").placeholder = say.place;
   $("text").setAttribute("aria-label", say.place);
   $("log").setAttribute("aria-label", say.log);
-  for (const id of ["send", "stop", "mic", "minimize", "close"]) {
+  for (const id of ["send", "stop", "mic", "pin", "minimize", "close"]) {
     $(id).title = say[id];
     $(id).setAttribute("aria-label", say[id]);
   }
@@ -162,6 +162,18 @@ if (native) {
   document.body.classList.toggle("mac", mac);
   $("frame").hidden = false;
   for (const id of ["minimize", "close"]) $(id).addEventListener("click", () => order(id));
+  $("pin").hidden = location.hash === "#nopin";
+  $("pin").addEventListener("click", () => {
+    const on = $("pin").getAttribute("aria-pressed") !== "true";
+    $("pin").setAttribute("aria-pressed", String(on));
+    order(on ? "pin" : "unpin");
+  });
+  addEventListener("pin", (e) => $("pin").setAttribute("aria-pressed", String(e.detail)));
+  addEventListener("contextmenu", (e) => {
+    if (mac || !e.target.closest?.("#stage")) return;
+    e.preventDefault();
+    order("menu");
+  });
   const edge = (e) => mac ? "" : (e.clientY < 6 ? "n" : e.clientY >= innerHeight - 6 ? "s" : "") + (e.clientX < 6 ? "w" : e.clientX >= innerWidth - 6 ? "e" : "");
   addEventListener("pointermove", (e) => {
     const d = edge(e);
@@ -188,6 +200,7 @@ if (native) {
   }
   addEventListener("hover", (e) => rest.hover(e.detail, clock()));
   addEventListener("keydown", () => rest.touch(clock()));
+  order("ready");
 }
 
 let last = clock();
