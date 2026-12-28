@@ -6,11 +6,35 @@ heynestor affiche ; l'assistant garde le micro, la voix et le modèle. Il lance 
 
 ## Installation
 
+Linux et macOS :
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/agardenat/heynestor/main/install.sh | sh
+```
+
+Windows (PowerShell) :
+
+```powershell
+irm https://raw.githubusercontent.com/agardenat/heynestor/main/install.ps1 | iex
+```
+
+Le script prend la dernière release, vérifie son empreinte et choisit le paquet : Homebrew sous macOS, `.deb` ou `.rpm` sous Linux (`sudo`), archive sinon. Le relancer met à jour.
+
+Installation manuelle :
+
 ```sh
 brew install agardenat/heynestor/heynestor
 ```
 
-Sans Homebrew : archive de la [dernière release](https://github.com/agardenat/heynestor/releases/latest) (Linux et macOS, amd64 et arm64), `heynestor` à placer dans le `PATH`.
+```sh
+sudo apt install ./heynestor_<version>_amd64.deb
+```
+
+```sh
+sudo dnf install ./heynestor-<version>-1.x86_64.rpm
+```
+
+[Dernière release](https://github.com/agardenat/heynestor/releases/latest) : `.deb`, `.rpm`, archives Linux, macOS et Windows (amd64, arm64), `SHA256SUMS`.
 
 La fenêtre s'ouvre avec Chrome, Chromium, Brave ou Edge ; sinon, un onglet s'ouvre dans le navigateur par défaut.
 

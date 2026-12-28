@@ -14,6 +14,7 @@ type Finder struct {
 	GOOS     string
 	Home     string
 	Cache    string
+	Programs []string
 	LookPath func(string) (string, error)
 	Exists   func(string) bool
 }
@@ -21,15 +22,22 @@ type Finder struct {
 func System() Finder {
 	home, _ := os.UserHomeDir()
 	cache, _ := os.UserCacheDir()
-	return Finder{GOOS: runtime.GOOS, Home: home, Cache: cache, LookPath: exec.LookPath, Exists: func(p string) bool {
+	var programs []string
+	for _, k := range []string{"ProgramFiles", "ProgramFiles(x86)", "LocalAppData"} {
+		if v := os.Getenv(k); v != "" {
+			programs = append(programs, v)
+		}
+	}
+	return Finder{GOOS: runtime.GOOS, Home: home, Cache: cache, Programs: programs, LookPath: exec.LookPath, Exists: func(p string) bool {
 		_, err := os.Stat(p)
 		return err == nil
 	}}
 }
 
 var (
-	linux  = []string{"google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "brave-browser", "microsoft-edge-stable", "microsoft-edge"}
-	darwin = []string{"Google Chrome", "Chromium", "Brave Browser", "Microsoft Edge"}
+	linux   = []string{"google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "brave-browser", "microsoft-edge-stable", "microsoft-edge"}
+	darwin  = []string{"Google Chrome", "Chromium", "Brave Browser", "Microsoft Edge"}
+	windows = []string{`Google\Chrome\Application\chrome.exe`, `Chromium\Application\chrome.exe`, `BraveSoftware\Brave-Browser\Application\brave.exe`, `Microsoft\Edge\Application\msedge.exe`}
 )
 
 func (f Finder) app() string {
@@ -37,6 +45,16 @@ func (f Finder) app() string {
 		for _, dir := range []string{"/Applications", filepath.Join(f.Home, "Applications")} {
 			for _, name := range darwin {
 				if p := filepath.Join(dir, name+".app", "Contents", "MacOS", name); f.Exists(p) {
+					return p
+				}
+			}
+		}
+		return ""
+	}
+	if f.GOOS == "windows" {
+		for _, name := range windows {
+			for _, dir := range f.Programs {
+				if p := dir + `\` + name; f.Exists(p) {
 					return p
 				}
 			}
@@ -77,14 +95,17 @@ func (f Finder) Command(url, browser string) (args []string, app bool, err error
 			"--password-store=basic",
 		}, true, nil
 	}
-	opener := "xdg-open"
-	if f.GOOS == "darwin" {
-		opener = "open"
+	opener := []string{"xdg-open", url}
+	switch f.GOOS {
+	case "darwin":
+		opener = []string{"open", url}
+	case "windows":
+		opener = []string{"rundll32", "url.dll,FileProtocolHandler", url}
 	}
-	if _, err := f.LookPath(opener); err != nil {
+	if _, err := f.LookPath(opener[0]); err != nil {
 		return nil, false, errors.New("aucun navigateur trouvé")
 	}
-	return []string{opener, url}, false, nil
+	return opener, false, nil
 }
 
 type Window struct {
