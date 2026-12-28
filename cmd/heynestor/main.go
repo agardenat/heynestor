@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -33,6 +34,7 @@ Options :
 type options struct {
 	browser  string
 	theme    string
+	avatar   string
 	noWindow bool
 	demo     bool
 }
@@ -52,6 +54,7 @@ func main() {
 	fl := flag.NewFlagSet("heynestor", flag.ExitOnError)
 	fl.StringVar(&o.browser, "browser", "", "navigateur de la famille Chromium à utiliser")
 	fl.StringVar(&o.theme, "theme", "", "demo : fichier JSON de thème")
+	fl.StringVar(&o.avatar, "avatar", "", "répertoire d'un autre personnage : avatar.js, module exportant la classe Avatar")
 	fl.BoolVar(&o.noWindow, "no-window", false, "afficher l'adresse sans ouvrir de fenêtre")
 	fl.Usage = func() {
 		fmt.Fprint(fl.Output(), usage)
@@ -86,7 +89,12 @@ func run(o options, in io.Reader, out io.Writer) error {
 			return fmt.Errorf("%s : %w", o.theme, err)
 		}
 	}
-	s, err := server.Listen()
+	if o.avatar != "" {
+		if _, err := os.Stat(filepath.Join(o.avatar, "avatar.js")); err != nil {
+			return err
+		}
+	}
+	s, err := server.Listen(o.avatar)
 	if err != nil {
 		return err
 	}

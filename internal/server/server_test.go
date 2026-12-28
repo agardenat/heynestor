@@ -14,7 +14,7 @@ import (
 
 func start(t *testing.T) (*Server, *http.Client, string) {
 	t.Helper()
-	s, err := Listen()
+	s, err := Listen("")
 	if err != nil {
 		t.Fatal(err)
 	}

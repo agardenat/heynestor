@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -51,7 +52,21 @@ type Server struct {
 	messages []protocol.Event
 }
 
-func Listen() (*Server, error) {
+type layers []fs.FS
+
+func (l layers) Open(name string) (fs.File, error) {
+	for _, f := range l[:len(l)-1] {
+		if name == "." {
+			break
+		}
+		if file, err := f.Open(name); err == nil {
+			return file, nil
+		}
+	}
+	return l[len(l)-1].Open(name)
+}
+
+func Listen(avatar string) (*Server, error) {
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
@@ -67,7 +82,14 @@ func Listen() (*Server, error) {
 		clients:  map[chan []byte]bool{},
 	}
 	s.cookie = "heynestor_" + s.host[strings.LastIndex(s.host, ":")+1:]
-	s.srv = &http.Server{Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second}
+	files, err := fs.Sub(web, "web")
+	if err != nil {
+		return nil, err
+	}
+	if avatar != "" {
+		files = layers{os.DirFS(avatar), files}
+	}
+	s.srv = &http.Server{Handler: s.handler(files), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = s.srv.Serve(ln) }()
 	return s, nil
 }
@@ -166,11 +188,7 @@ func (s *Server) leave(ch chan []byte) {
 	})
 }
 
-func (s *Server) handler() http.Handler {
-	files, err := fs.Sub(web, "web")
-	if err != nil {
-		panic(err)
-	}
+func (s *Server) handler(files fs.FS) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /open/{token}", s.open)
 	mux.Handle("GET /", s.private(http.FileServerFS(files)))

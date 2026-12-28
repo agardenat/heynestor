@@ -13,7 +13,7 @@ func TestOpenRealWindow(t *testing.T) {
 	if os.Getenv("HEYNESTOR_WINDOW") == "" {
 		t.Skip("HEYNESTOR_WINDOW absent : aucune fenêtre ouverte")
 	}
-	s, err := server.Listen()
+	s, err := server.Listen("")
 	if err != nil {
 		t.Fatal(err)
 	}
