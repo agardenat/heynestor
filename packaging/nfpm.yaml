@@ -10,6 +10,15 @@ homepage: https://github.com/agardenat/heynestor
 license: Apache-2.0
 recommends:
   - xdg-utils
+overrides:
+  deb:
+    recommends:
+      - xdg-utils
+      - libwebkit2gtk-4.1-0
+  rpm:
+    recommends:
+      - xdg-utils
+      - webkit2gtk4.1
 contents:
   - src: ./bin/linux_${PKG_ARCH}/heynestor
     dst: /usr/bin/heynestor

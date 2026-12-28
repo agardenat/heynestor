@@ -1,4 +1,5 @@
 import { Avatar } from "./avatar.js";
+import { Rest } from "./rest.js";
 import { Rig } from "./rig.js";
 import { words } from "./words.js";
 
@@ -15,6 +16,10 @@ let muted = false;
 let lost = false;
 
 const clock = () => performance.now() / 1000;
+const native = globalThis.webkit?.messageHandlers?.heynestor;
+const rest = new Rest(native ? Number(new URLSearchParams(location.search).get("fade")) / 1000 || 0 : 0);
+const order = (m) => native?.postMessage(m);
+rest.touch(clock());
 
 function status() {
   $("state").textContent = lost ? say.lost : state === "idle" && muted ? say.muted : (say[state] ?? "");
@@ -33,7 +38,7 @@ function dress(t) {
   $("text").placeholder = say.place;
   $("text").setAttribute("aria-label", say.place);
   $("log").setAttribute("aria-label", say.log);
-  for (const id of ["send", "stop", "mic"]) {
+  for (const id of ["send", "stop", "mic", "minimize", "close"]) {
     $(id).title = say[id];
     $(id).setAttribute("aria-label", say[id]);
   }
@@ -72,11 +77,13 @@ const handlers = {
   state(e) {
     state = e.value;
     rig.set(state, clock());
+    rest.set(state, clock(), (e.for_ms ?? 0) / 1000);
     delay(e.for_ms);
     if (state !== "thinking" && state !== "waiting") $("sources").textContent = "";
     status();
   },
   message(e) {
+    rest.touch(clock());
     message(e.role, e.text);
   },
   activity(e) {
@@ -90,6 +97,7 @@ const handlers = {
   },
   mic(e) {
     muted = Boolean(e.muted);
+    rest.touch(clock());
     $("mic").setAttribute("aria-pressed", String(muted));
     status();
   },
@@ -147,12 +155,56 @@ addEventListener("pointermove", (e) => {
   rig.look(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)), clock());
 });
 
+if (native) {
+  document.documentElement.classList.add("native");
+  document.body.classList.add("framed");
+  const mac = navigator.platform.startsWith("Mac");
+  document.body.classList.toggle("mac", mac);
+  $("frame").hidden = false;
+  for (const id of ["minimize", "close"]) $(id).addEventListener("click", () => order(id));
+  const edge = (e) => mac ? "" : (e.clientY < 6 ? "n" : e.clientY >= innerHeight - 6 ? "s" : "") + (e.clientX < 6 ? "w" : e.clientX >= innerWidth - 6 ? "e" : "");
+  addEventListener("pointermove", (e) => {
+    const d = edge(e);
+    document.documentElement.style.cursor = d && d + "-resize";
+    document.body.style.pointerEvents = d ? "none" : "";
+  });
+  addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    const d = edge(e);
+    if (d) {
+      e.preventDefault();
+      order("size:" + d);
+    } else if (e.target.closest?.("#stage")) {
+      e.preventDefault();
+      document.activeElement?.blur();
+      order("move");
+    }
+  });
+  const root = document.documentElement;
+  if (!mac) {
+    root.addEventListener("pointerenter", () => rest.hover(true, clock()));
+    root.addEventListener("pointermove", () => rest.hover(true, clock()));
+    root.addEventListener("pointerleave", () => rest.hover(false, clock()));
+  }
+  addEventListener("hover", (e) => rest.hover(e.detail, clock()));
+  addEventListener("keydown", () => rest.touch(clock()));
+}
+
 let last = clock();
+let ghost = false;
 function frame() {
   const now = clock();
+  const quiet = !lost && avatar !== null && rest.ghost(now, $("text").value !== "");
+  if (quiet !== ghost) {
+    ghost = quiet;
+    document.body.classList.toggle("ghost", ghost);
+    order(ghost ? "ghost" : "solid");
+  }
   const pose = rig.step(now, Math.min(now - last, 0.1));
+  pose.ghost = rest.step(ghost, Math.min(now - last, 0.1));
   last = now;
   if (avatar) avatar.draw(pose, now % 1000);
-  requestAnimationFrame(frame);
+  if (ghost && rest.level === 1) setTimeout(requestAnimationFrame, 50, frame);
+  else requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -38,6 +38,14 @@ sudo dnf install ./heynestor-<version>-1.x86_64.rpm
 
 La fenêtre s'ouvre avec Chrome, Chromium, Brave ou Edge ; sinon, un onglet s'ouvre dans le navigateur par défaut.
 
+## Fond transparent
+
+`--fade 8s` ou `HEYNESTOR_FADE=8s` : après 8 secondes de repos, seul le personnage reste visible. La fenêtre redevient solide quand l'assistant travaille, répond ou pose une question, et au survol de la souris. L'état `hearing` ne la réveille pas.
+
+Sous Linux (WebKitGTK 4.1 et un bureau composité) et macOS, heynestor ouvre alors sa propre fenêtre ; ailleurs, ou si elle ne peut pas s'ouvrir, le navigateur est utilisé sans transparence.
+
+## Nom d'application
+
 Sous Linux, `HEYNESTOR_CLASS` donne le nom d'application vu par le bureau (`heynestor` par défaut), à reprendre dans `StartupWMClass` d'un fichier `.desktop`.
 
 ## Démonstration
@@ -86,7 +94,7 @@ export class Avatar {
 }
 ```
 
-`draw` est appelé à chaque image ; `pose` porte la tête (`yaw`, `pitch`, `roll`), le regard, les paupières, la bouche et les effets. Les autres fichiers du répertoire sont servis à la page. Script et données locaux seulement, sans WebAssembly.
+`draw` est appelé à chaque image ; `pose` porte la tête (`yaw`, `pitch`, `roll`), le regard, les paupières, la bouche et les effets ; `ghost` va de 0 à 1 quand le fond devient transparent. Les autres fichiers du répertoire sont servis à la page. Script et données locaux seulement, sans WebAssembly.
 
 ## Sécurité
 
@@ -100,6 +108,6 @@ export class Avatar {
 make vet test build
 ```
 
-Aucune dépendance : bibliothèque standard Go, WebGL 2 et modules JavaScript embarqués tels quels.
+Bibliothèque standard Go et [purego](https://github.com/ebitengine/purego) (appel de GTK et de Cocoa sans compilateur C), WebGL 2 et modules JavaScript embarqués tels quels.
 
 Publication : section du CHANGELOG, puis tag `vX.Y.Z`. Le workflow `release` publie la release GitHub et met à jour le tap Homebrew (`HOMEBREW_TAP_TOKEN`).

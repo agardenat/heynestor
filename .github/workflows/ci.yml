@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -38,6 +38,16 @@ jobs:
           go-version-file: go.mod
           check-latest: true
       - run: go vet ./...
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 openbox picom xvfb
+          Xvfb :99 -screen 0 1280x1024x24 &
+          sleep 2
+          DISPLAY=:99 openbox &
+          DISPLAY=:99 picom --backend xrender &
+          sleep 2
+          echo DISPLAY=:99 >> "$GITHUB_ENV"
       - run: go test -v ./...
         env:
           HEYNESTOR_WINDOW: "1"
