@@ -58,13 +58,34 @@ func TestDefaultTheme(t *testing.T) {
 }
 
 func TestParseCommand(t *testing.T) {
-	for _, line := range []string{`{"type":"ask","text":"oui"}`, `{"type":"stop"}`, `{"type":"mic","muted":false}`} {
+	for _, line := range []string{`{"type":"ask","text":"oui"}`, `{"type":"stop"}`, `{"type":"mic","muted":false}`, `{"type":"options"}`, `{"type":"option","id":"mic","value":""}`} {
 		if _, err := ParseCommand([]byte(line)); err != nil {
 			t.Errorf("%s : %v", line, err)
 		}
 	}
-	for _, line := range []string{`{"type":"ask"}`, `{"type":"mic"}`, `{"type":"ready"}`, `{"type":"closed"}`, `x`} {
+	for _, line := range []string{`{"type":"ask"}`, `{"type":"mic"}`, `{"type":"option","id":"mic"}`, `{"type":"option","value":"x"}`, `{"type":"ready"}`, `{"type":"closed"}`, `x`} {
 		if _, err := ParseCommand([]byte(line)); err == nil {
+			t.Errorf("%s accepté", line)
+		}
+	}
+}
+
+func TestOptions(t *testing.T) {
+	ok := `{"type":"options","options":[{"id":"mic","label":"Micro","value":"","choices":[{"value":"","label":"Par défaut"},{"value":"a","label":"A"}]}]}`
+	for _, line := range []string{ok, `{"type":"options"}`} {
+		if _, err := ParseEvent([]byte(line)); err != nil {
+			t.Errorf("%s : %v", line, err)
+		}
+	}
+	for _, r := range [][2]string{
+		{`"value":"","choices"`, `"value":"b","choices"`},
+		{`"id":"mic"`, `"id":""`},
+		{`"value":"a","label":"A"`, `"value":"","label":"A"`},
+		{`"value":"a","label":"A"`, `"value":"a","label":""`},
+		{`[{"value":"","label":"Par défaut"},{"value":"a","label":"A"}]`, `[]`},
+	} {
+		line := strings.Replace(ok, r[0], r[1], 1)
+		if _, err := ParseEvent([]byte(line)); line == ok || err == nil {
 			t.Errorf("%s accepté", line)
 		}
 	}

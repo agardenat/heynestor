@@ -67,7 +67,7 @@ button {
   cursor: pointer;
 }
 button:hover { background: var(--line); }
-:is(button, #text, #log):focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+:is(button, select, #text, #log):focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 svg { width: 20px; height: 20px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #mic .off { display: none; }
 #mic[aria-pressed="true"] { color: var(--muted); }
@@ -77,6 +77,41 @@ svg { width: 20px; height: 20px; display: block; margin: auto; fill: none; strok
 #frame svg { width: 16px; height: 16px; }
 #frame #pin[aria-pressed="true"] { background: var(--line); }
 #frame #pin[aria-pressed="true"] svg { fill: currentColor; }
+#frame #options[aria-expanded="true"] { background: var(--line); }
+#panel {
+  position: fixed;
+  inset: 44px 12px auto auto;
+  z-index: 2;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 60px);
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--background);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+}
+#panel label { display: grid; gap: 4px; min-width: 0; font-size: 13px; color: var(--muted); }
+#panel select {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--primary) 50%) right 15px center / 5px 5px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--primary) 50%) right 10px center / 5px 5px no-repeat,
+    var(--background);
+  color: var(--accent);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+#panel option { background: var(--background); color: var(--accent); }
 .framed.mac :is(#minimize, #close) { display: none; }
 .native { contain: paint; }
 .framed { border-radius: 12px; }

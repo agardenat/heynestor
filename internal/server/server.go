@@ -50,6 +50,7 @@ type Server struct {
 	hello    *protocol.Event
 	state    *protocol.Event
 	mic      *protocol.Event
+	options  *protocol.Event
 	messages []protocol.Event
 }
 
@@ -131,6 +132,8 @@ func (s *Server) Send(e protocol.Event) {
 		s.state = &e
 	case protocol.Mic:
 		s.mic = &e
+	case protocol.Options:
+		s.options = &e
 	case protocol.Message:
 		if s.messages = append(s.messages, e); len(s.messages) > history {
 			s.messages = s.messages[1:]
@@ -154,7 +157,7 @@ func (s *Server) join() chan []byte {
 		s.leaving = nil
 	}
 	ch := make(chan []byte, history+256)
-	past := []*protocol.Event{s.hello, s.mic}
+	past := []*protocol.Event{s.hello, s.mic, s.options}
 	for i := range s.messages {
 		past = append(past, &s.messages[i])
 	}

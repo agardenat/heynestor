@@ -15,6 +15,7 @@ Un type inconnu est ignoré ; un événement invalide est signalé sur stderr et
 | `speech` | `levels` (0 à 1), `hop_ms`, `in_ms`, `reset` | mouvement de la bouche : un niveau toutes les `hop_ms`, à partir de `in_ms` ; `reset` oublie ce qui restait à jouer |
 | `gesture` | `name` (`nod`, `shake`, `greet`) | geste de la tête |
 | `mic` | `muted` | état du micro |
+| `options` | `options` : liste de `id`, `label`, `value`, `choices` (`value`, `label`) | réglages proposés dans la fenêtre (16 au plus, 64 choix chacun) ; chaque envoi remplace le précédent, une liste vide retire le menu |
 | `bye` | | fermeture |
 
 États : `idle`, `hearing`, `thinking`, `waiting`, `speaking`, `asking`, `error`.
@@ -27,6 +28,8 @@ Un type inconnu est ignoré ; un événement invalide est signalé sur stderr et
 | `ask` | `text` | question tapée ; l'assistant la renvoie en `message` s'il l'accepte |
 | `stop` | | arrêter la réponse en cours |
 | `mic` | `muted` | couper ou rétablir le micro ; l'assistant confirme par un événement `mic` |
+| `options` | | menu des réglages ouvert ; l'assistant peut renvoyer un événement `options` à jour |
+| `option` | `id`, `value` | choix fait ; l'assistant confirme par un événement `options` |
 | `closed` | | fenêtre fermée par l'utilisateur, `heynestor` s'arrête |
 
 ## Exemple

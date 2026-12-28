@@ -43,6 +43,14 @@ var scripts = map[string]script{
 	},
 }
 
+func options(lang, value string) protocol.Event {
+	s := protocol.Setting{ID: "model", Label: "Modèle", Value: value, Choices: []protocol.Choice{{Value: "fast", Label: "Rapide"}, {Value: "precise", Label: "Précis"}}}
+	if lang == "en" {
+		s.Label, s.Choices[0].Label, s.Choices[1].Label = "Model", "Fast", "Precise"
+	}
+	return protocol.Event{Type: protocol.Options, Options: []protocol.Setting{s}}
+}
+
 type Demo struct {
 	Send     func(protocol.Event)
 	Commands <-chan protocol.Command
@@ -109,6 +117,10 @@ func (d *Demo) wait(ctx context.Context, t time.Duration) (string, bool) {
 				return "", false
 			case protocol.Mic:
 				d.Send(protocol.Event{Type: protocol.Mic, Muted: *c.Muted})
+			case protocol.Option:
+				if v := *c.Value; c.ID == "model" && (v == "fast" || v == "precise") {
+					d.Send(options(d.Theme.Language, v))
+				}
 			}
 		}
 	}
@@ -116,6 +128,7 @@ func (d *Demo) wait(ctx context.Context, t time.Duration) (string, bool) {
 
 func (d *Demo) Run(ctx context.Context) {
 	d.text = scripts[d.Theme.Language]
+	d.Send(options(d.Theme.Language, "fast"))
 	question := ""
 	for ctx.Err() == nil {
 		if question != "" {

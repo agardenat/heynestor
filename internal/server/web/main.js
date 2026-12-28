@@ -1,4 +1,5 @@
 import { Avatar } from "./avatar.js";
+import { Options } from "./options.js";
 import { Rest } from "./rest.js";
 import { Rig } from "./rig.js";
 import { words } from "./words.js";
@@ -38,7 +39,8 @@ function dress(t) {
   $("text").placeholder = say.place;
   $("text").setAttribute("aria-label", say.place);
   $("log").setAttribute("aria-label", say.log);
-  for (const id of ["send", "stop", "mic", "pin", "minimize", "close"]) {
+  $("panel").setAttribute("aria-label", say.options);
+  for (const id of ["send", "stop", "mic", "options", "pin", "minimize", "close"]) {
     $(id).title = say[id];
     $(id).setAttribute("aria-label", say[id]);
   }
@@ -101,6 +103,7 @@ const handlers = {
     $("mic").setAttribute("aria-pressed", String(muted));
     status();
   },
+  options: (e) => options.set(e.options ?? []),
   bye() {
     source.close();
     lost = true;
@@ -117,6 +120,9 @@ async function send(command) {
     return false;
   }
 }
+
+const options = new Options($("options"), $("panel"), send);
+options.opened = () => rest.touch(clock(), 30);
 
 const source = new EventSource("/events");
 source.onopen = () => {
@@ -160,8 +166,10 @@ if (native) {
   document.body.classList.add("framed");
   const mac = navigator.platform.startsWith("Mac");
   document.body.classList.toggle("mac", mac);
-  $("frame").hidden = false;
-  for (const id of ["minimize", "close"]) $(id).addEventListener("click", () => order(id));
+  for (const id of ["minimize", "close"]) {
+    $(id).hidden = false;
+    $(id).addEventListener("click", () => order(id));
+  }
   $("pin").hidden = location.hash === "#nopin";
   $("pin").addEventListener("click", () => {
     const on = $("pin").getAttribute("aria-pressed") !== "true";
@@ -210,6 +218,7 @@ function frame() {
   const quiet = !lost && avatar !== null && rest.ghost(now, $("text").value !== "");
   if (quiet !== ghost) {
     ghost = quiet;
+    if (ghost) options.toggle(false);
     document.body.classList.toggle("ghost", ghost);
     order(ghost ? "ghost" : "solid");
   }

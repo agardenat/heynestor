@@ -18,6 +18,9 @@ const (
 	MaxVertices  = 4096
 	MaxTriangles = 8192
 	MaxPoints    = 30000
+	MaxOptions   = 16
+	MaxChoices   = 64
+	MaxValue     = 512
 )
 
 const (
@@ -28,11 +31,13 @@ const (
 	Speech   = "speech"
 	Gesture  = "gesture"
 	Mic      = "mic"
+	Options  = "options"
 	Bye      = "bye"
 
 	Ready  = "ready"
 	Ask    = "ask"
 	Stop   = "stop"
+	Option = "option"
 	Closed = "closed"
 )
 
@@ -102,6 +107,38 @@ func (m Mesh) validate() error {
 	return nil
 }
 
+type Choice struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+type Setting struct {
+	ID      string   `json:"id"`
+	Label   string   `json:"label"`
+	Value   string   `json:"value"`
+	Choices []Choice `json:"choices"`
+}
+
+func (s Setting) validate() error {
+	if s.ID == "" || s.Label == "" || len(s.ID) > MaxValue || len(s.Label) > MaxValue {
+		return errors.New("id ou label vide ou trop long")
+	}
+	if n := len(s.Choices); n < 1 || n > MaxChoices {
+		return fmt.Errorf("%s : %d choix, attendu de 1 à %d", s.ID, n, MaxChoices)
+	}
+	known := map[string]bool{}
+	for _, c := range s.Choices {
+		if c.Label == "" || len(c.Label) > MaxValue || len(c.Value) > MaxValue || known[c.Value] {
+			return fmt.Errorf("%s : choix %q sans label, trop long ou en double", s.ID, c.Value)
+		}
+		known[c.Value] = true
+	}
+	if !known[s.Value] {
+		return fmt.Errorf("%s : value %q absente des choix", s.ID, s.Value)
+	}
+	return nil
+}
+
 type Event struct {
 	Type     string    `json:"type"`
 	Protocol int       `json:"protocol,omitempty"`
@@ -117,14 +154,17 @@ type Event struct {
 	Reset    bool      `json:"reset,omitempty"`
 	Name     string    `json:"name,omitempty"`
 	Muted    bool      `json:"muted,omitempty"`
+	Options  []Setting `json:"options,omitempty"`
 }
 
 type Command struct {
-	Type     string `json:"type"`
-	Protocol int    `json:"protocol,omitempty"`
-	Version  string `json:"version,omitempty"`
-	Text     string `json:"text,omitempty"`
-	Muted    *bool  `json:"muted,omitempty"`
+	Type     string  `json:"type"`
+	Protocol int     `json:"protocol,omitempty"`
+	Version  string  `json:"version,omitempty"`
+	Text     string  `json:"text,omitempty"`
+	Muted    *bool   `json:"muted,omitempty"`
+	ID       string  `json:"id,omitempty"`
+	Value    *string `json:"value,omitempty"`
 }
 
 var (
@@ -229,6 +269,21 @@ func ParseEvent(line []byte) (Event, error) {
 		return e, nil
 	case Gesture:
 		return e, in("name", e.Name, Gestures)
+	case Options:
+		if n := len(e.Options); n > MaxOptions {
+			return e, fmt.Errorf("options : %d réglages, maximum %d", n, MaxOptions)
+		}
+		known := map[string]bool{}
+		for _, s := range e.Options {
+			if err := s.validate(); err != nil {
+				return e, fmt.Errorf("options : %w", err)
+			}
+			if known[s.ID] {
+				return e, fmt.Errorf("options : id %q en double", s.ID)
+			}
+			known[s.ID] = true
+		}
+		return e, nil
 	case Activity, Mic, Bye:
 		return e, nil
 	}
@@ -253,6 +308,13 @@ func ParseCommand(data []byte) (Command, error) {
 			return c, errors.New("mic.muted absent")
 		}
 		return Command{Type: Mic, Muted: c.Muted}, nil
+	case Options:
+		return Command{Type: Options}, nil
+	case Option:
+		if c.ID == "" || len(c.ID) > MaxValue || c.Value == nil || len(*c.Value) > MaxValue {
+			return c, errors.New("option : id ou value absent ou trop long")
+		}
+		return Command{Type: Option, ID: c.ID, Value: c.Value}, nil
 	}
 	return c, fmt.Errorf("%w : %q", ErrUnknown, c.Type)
 }

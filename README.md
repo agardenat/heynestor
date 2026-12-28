@@ -38,6 +38,10 @@ sudo dnf install ./heynestor-<version>-1.x86_64.rpm
 
 La fenêtre s'ouvre avec Chrome, Chromium, Brave ou Edge ; sinon, un onglet s'ouvre dans le navigateur par défaut.
 
+## Réglages
+
+Un assistant peut proposer ses réglages (micro, haut-parleur, modèle…) dans un menu de la fenêtre : événement `options` de [PROTOCOL.md](PROTOCOL.md).
+
 ## Fond transparent
 
 `--fade 8s` ou `HEYNESTOR_FADE=8s` : après 8 secondes de repos, seul le personnage reste visible. La fenêtre redevient solide quand l'assistant travaille, répond ou pose une question, et au survol de la souris. L'état `hearing` ne la réveille pas.

@@ -116,6 +116,8 @@ func TestEventsAndClose(t *testing.T) {
 	theme := protocol.DefaultTheme()
 	s.Send(protocol.Event{Type: protocol.State, Value: "asking", ForMS: 5000})
 	s.Send(protocol.Event{Type: protocol.Message, Role: "user", Text: "avant"})
+	s.Send(protocol.Event{Type: protocol.Options, Options: []protocol.Setting{{ID: "a"}}})
+	s.Send(protocol.Event{Type: protocol.Options, Options: []protocol.Setting{{ID: "b"}}})
 	s.Send(protocol.Event{Type: protocol.Hello, Protocol: 1, Theme: &theme})
 	status(t, c, "GET", s.URL(), "", nil)
 	resp, err := c.Get(base + "/events")
@@ -131,7 +133,7 @@ func TestEventsAndClose(t *testing.T) {
 		}
 		return ""
 	}
-	for _, want := range []string{`"type":"hello"`, `"text":"avant"`, `"value":"asking"`} {
+	for _, want := range []string{`"type":"hello"`, `"id":"b"`, `"text":"avant"`, `"value":"asking"`} {
 		if got := next(); !strings.Contains(got, want) || strings.Contains(got, "for_ms") {
 			t.Fatalf("%s, attendu %s", got, want)
 		}

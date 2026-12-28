@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.0] - 2026-12-28
+- Ajout : événement `options`, menu de réglages fournis par l'assistant ; commandes `options` et `option`.
+
 ## [0.2.1] - 2026-12-28
 - Ajout : épingle, fenêtre gardée au premier plan (macOS, Linux sous X11).
 - Ajout : menu de fenêtre du bureau au clic droit sur le personnage (Linux).
