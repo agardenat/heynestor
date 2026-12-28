@@ -2,6 +2,7 @@
 
 ## [0.1.2] - 2026-12-28
 - Ajout : `HEYNESTOR_CLASS`, nom d'application vu par le bureau (Linux).
+- Ajout : `--avatar` et `HEYNESTOR_AVATAR`, personnage externe.
 - Correction : traduction automatique proposée par le navigateur.
 
 ## [0.1.1] - 2026-12-28

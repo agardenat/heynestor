@@ -54,7 +54,7 @@ func main() {
 	fl := flag.NewFlagSet("heynestor", flag.ExitOnError)
 	fl.StringVar(&o.browser, "browser", "", "navigateur de la famille Chromium à utiliser")
 	fl.StringVar(&o.theme, "theme", "", "demo : fichier JSON de thème")
-	fl.StringVar(&o.avatar, "avatar", "", "répertoire d'un autre personnage : avatar.js, module exportant la classe Avatar")
+	fl.StringVar(&o.avatar, "avatar", os.Getenv("HEYNESTOR_AVATAR"), "répertoire d'un autre personnage, contenant avatar.js")
 	fl.BoolVar(&o.noWindow, "no-window", false, "afficher l'adresse sans ouvrir de fenêtre")
 	fl.Usage = func() {
 		fmt.Fprint(fl.Output(), usage)

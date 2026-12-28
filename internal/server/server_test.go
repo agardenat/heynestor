@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/cookiejar"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -13,8 +15,12 @@ import (
 )
 
 func start(t *testing.T) (*Server, *http.Client, string) {
+	return startWith(t, "")
+}
+
+func startWith(t *testing.T, avatar string) (*Server, *http.Client, string) {
 	t.Helper()
-	s, err := Listen("")
+	s, err := Listen(avatar)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,5 +135,42 @@ func TestEventsAndClose(t *testing.T) {
 	case <-s.Closed():
 	case <-time.After(5 * time.Second):
 		t.Fatal("fermeture non détectée")
+	}
+}
+
+func TestAvatar(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "ada")
+	for name, data := range map[string]string{"ada/avatar.js": "ada", "ada/mesh/head.bin": "tête", "secret": "secret"} {
+		p := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s, c, base := startWith(t, dir)
+	if got := status(t, c, "GET", base+"/avatar.js", "", nil); got != http.StatusForbidden {
+		t.Errorf("personnage sans jeton : %d", got)
+	}
+	if got := status(t, c, "GET", s.URL(), "", nil); got != http.StatusOK {
+		t.Fatalf("ouverture : %d", got)
+	}
+	for path, want := range map[string]string{"/avatar.js": "ada", "/mesh/head.bin": "tête", "/": "<!doctype html>", "/rig.js": "const NEUTRAL"} {
+		resp, err := c.Get(base + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || !strings.HasPrefix(string(data), want) {
+			t.Errorf("%s : %d %.40q", path, resp.StatusCode, data)
+		}
+	}
+	for _, path := range []string{"/../secret", "/%2e%2e/secret", "/..%2fsecret", "/absent.js"} {
+		if got := status(t, c, "GET", base+path, "", nil); got == http.StatusOK {
+			t.Errorf("%s : servi", path)
+		}
 	}
 }

@@ -75,6 +75,19 @@ heynestor demo --theme theme.json
 | `accessories` | `bowler`, `short_hair`, `long_hair`, `moustache`, `beard`, `glasses`, `bowtie` ; `[]` pour aucun |
 | `meshes` | accessoires 3D fournis par le thème : [PROTOCOL.md](PROTOCOL.md#maillages) |
 
+## Autre personnage
+
+`--avatar <répertoire>` ou `HEYNESTOR_AVATAR` remplace le personnage. Le répertoire contient `avatar.js`, module qui exporte :
+
+```js
+export class Avatar {
+  constructor(canvas, theme) {}
+  draw(pose, time) {}
+}
+```
+
+`draw` est appelé à chaque image ; `pose` porte la tête (`yaw`, `pitch`, `roll`), le regard, les paupières, la bouche et les effets. Les autres fichiers du répertoire sont servis à la page. Script et données locaux seulement, sans WebAssembly.
+
 ## Sécurité
 
 - Page servie sur `127.0.0.1` seulement, port aléatoire, lien d'ouverture à usage unique, puis cookie.
