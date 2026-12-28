@@ -68,7 +68,7 @@ func TestAccess(t *testing.T) {
 	if got := status(t, &http.Client{Transport: &http.Transport{Proxy: nil}}, "GET", s.URL(), "", nil); got != http.StatusForbidden {
 		t.Errorf("seconde ouverture : %d", got)
 	}
-	for _, path := range []string{"/main.js", "/avatar.js", "/shape.js", "/rig.js", "/words.js", "/style.css", "/icon.svg"} {
+	for _, path := range []string{"/main.js", "/avatar.js", "/shape.js", "/rig.js", "/rest.js", "/words.js", "/style.css", "/icon.svg"} {
 		if got := status(t, c, "GET", base+path, "", nil); got != http.StatusOK {
 			t.Errorf("GET %s : %d", path, got)
 		}
@@ -92,6 +92,21 @@ func TestAccess(t *testing.T) {
 	}
 	if cmd := <-s.Commands; cmd.Type != protocol.Ask || cmd.Text != "bonjour" {
 		t.Fatalf("%+v", cmd)
+	}
+}
+
+func TestFade(t *testing.T) {
+	for query, want := range map[string]string{"": "/", "?fade=8000": "/?fade=8000", "?fade=x": "/", "?fade=1%0d%0aA": "/", "?autre=1": "/"} {
+		s, c, _ := start(t)
+		c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		r, err := c.Get(s.URL() + query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Body.Close()
+		if got := r.Header.Get("Location"); got != want {
+			t.Errorf("%q : %q, attendu %q", query, got, want)
+		}
 	}
 }
 

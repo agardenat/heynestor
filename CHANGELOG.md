@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.0] - 2026-12-28
+- Ajout : `--fade` et `HEYNESTOR_FADE`, fond transparent au repos (Linux, macOS).
+- Ajout : fenêtre propre à heynestor, sans navigateur, quand le fond transparent est demandé.
+- Modification : le binaire Linux dépend de la glibc.
+
 ## [0.1.2] - 2026-12-28
 - Ajout : `HEYNESTOR_CLASS`, nom d'application vu par le bureau (Linux).
 - Ajout : `--avatar` et `HEYNESTOR_AVATAR`, personnage externe.

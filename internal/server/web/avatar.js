@@ -161,6 +161,7 @@ precision highp float;
 uniform vec3 uPrimary;
 uniform vec3 uAccent;
 uniform float uDepth;
+uniform float uGhost;
 uniform float uGain;
 uniform vec3 uRamp[8];
 uniform float uSteps;
@@ -180,10 +181,11 @@ void main() {
     int i = int(min(floor(at), max(uSteps - 2., 0.)));
     base = mix(uRamp[i], uRamp[min(i + 1, int(uSteps) - 1)], clamp(at - float(i), 0., 1.));
   }
-  color = vec4(base * vLight * vAlpha * soft * uGain, 1.);
+  vec3 lit = base * vLight * vAlpha * soft * uGain;
+  color = vec4(lit, mix(1., max(lit.r, max(lit.g, lit.b)), uGhost));
 }`;
 
-const UNIFORMS = ["uProjection", "uCamera", "uHead", "uGaze", "uFace", "uBrow", "uFx", "uTime", "uScale", "uDepth", "uReveal", "uPrimary", "uAccent", "uGain", "uRamp", "uSteps"];
+const UNIFORMS = ["uProjection", "uCamera", "uHead", "uGaze", "uFace", "uBrow", "uFx", "uTime", "uScale", "uDepth", "uGhost", "uReveal", "uPrimary", "uAccent", "uGain", "uRamp", "uSteps"];
 
 function shader(gl, type, source) {
   const s = gl.createShader(type);
@@ -204,7 +206,7 @@ export class Avatar {
     const start = performance.now();
     this.cloud = build(theme.accessories, theme.meshes);
     console.debug(`${this.cloud.count} points, ${Math.round(performance.now() - start)} ms`);
-    this.gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "low-power" });
+    this.gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" });
     if (!this.gl) throw new Error("WebGL2");
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener("webglcontextrestored", () => { this.lost = false; this.prepare(); });
@@ -234,7 +236,7 @@ export class Avatar {
     const ramp = this.theme.colors.accessories ?? [];
     gl.uniform1f(this.at.uSteps, ramp.length);
     if (ramp.length) gl.uniform3fv(this.at.uRamp, ramp.flatMap(rgb));
-    gl.clearColor(...rgb(this.theme.colors.background), 1);
+    this.back = rgb(this.theme.colors.background);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.blendFunc(gl.ONE, gl.ONE);
@@ -264,6 +266,9 @@ export class Avatar {
     const unit = (h * f) / 2;
     gl.uniform1f(at.uScale, unit * 0.0135);
     gl.uniform1f(at.uGain, pose.gain * 0.95);
+    const solid = 1 - (pose.ghost ?? 0);
+    gl.uniform1f(at.uGhost, 1 - solid);
+    gl.clearColor(...this.back.map((v) => v * solid), solid);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.colorMask(false, false, false, false);
     gl.depthMask(true);

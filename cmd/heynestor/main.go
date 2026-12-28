@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/agardenat/heynestor/internal/demo"
+	"github.com/agardenat/heynestor/internal/native"
 	"github.com/agardenat/heynestor/internal/protocol"
 	"github.com/agardenat/heynestor/internal/server"
 	"github.com/agardenat/heynestor/internal/window"
@@ -35,6 +36,7 @@ type options struct {
 	browser  string
 	theme    string
 	avatar   string
+	fade     time.Duration
 	noWindow bool
 	demo     bool
 }
@@ -47,6 +49,12 @@ func main() {
 		case "version":
 			fmt.Printf("heynestor %s (protocole %d)\n", version, protocol.Version)
 			return
+		case native.Command:
+			if err := native.Main(os.Stdin, os.Stdout); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			return
 		case "demo":
 			o.demo, args = true, args[1:]
 		}
@@ -55,6 +63,7 @@ func main() {
 	fl.StringVar(&o.browser, "browser", "", "navigateur de la famille Chromium à utiliser")
 	fl.StringVar(&o.theme, "theme", "", "demo : fichier JSON de thème")
 	fl.StringVar(&o.avatar, "avatar", os.Getenv("HEYNESTOR_AVATAR"), "répertoire d'un autre personnage, contenant avatar.js")
+	fl.DurationVar(&o.fade, "fade", fade(os.Getenv("HEYNESTOR_FADE")), "fond transparent après cette durée de repos, par exemple 8s (Linux, macOS)")
 	fl.BoolVar(&o.noWindow, "no-window", false, "afficher l'adresse sans ouvrir de fenêtre")
 	fl.Usage = func() {
 		fmt.Fprint(fl.Output(), usage)
@@ -69,6 +78,14 @@ func main() {
 		fmt.Fprintln(os.Stderr, "heynestor :", err)
 		os.Exit(1)
 	}
+}
+
+func fade(v string) time.Duration {
+	d, err := time.ParseDuration(v)
+	if v != "" && err != nil {
+		fmt.Fprintln(os.Stderr, "heynestor : HEYNESTOR_FADE ignoré :", err)
+	}
+	return d
 }
 
 func run(o options, in io.Reader, out io.Writer) error {
@@ -116,7 +133,7 @@ func run(o options, in io.Reader, out io.Writer) error {
 	if o.noWindow {
 		fmt.Fprintln(os.Stderr, s.URL())
 	} else {
-		w, err := window.Open(s.URL(), o.browser)
+		w, err := window.Open(window.Options{URL: s.URL(), Browser: o.browser, Fade: o.fade, Log: os.Stderr})
 		if err != nil {
 			return err
 		}

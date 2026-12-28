@@ -1,14 +1,21 @@
 package window
 
 import (
+	"bufio"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/agardenat/heynestor/internal/native"
 )
 
 type Finder struct {
@@ -21,7 +28,10 @@ type Finder struct {
 	Exists   func(string) bool
 }
 
-const DefaultClass = "heynestor"
+const (
+	DefaultClass = "heynestor"
+	readyWait    = 10 * time.Second
+)
 
 var classes = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
@@ -121,27 +131,111 @@ func (f Finder) Command(url, browser string) (args []string, app bool, err error
 	return opener, false, nil
 }
 
+type Options struct {
+	URL     string
+	Browser string
+	Fade    time.Duration
+	Log     io.Writer
+}
+
 type Window struct {
 	cmd    *exec.Cmd
+	stdin  io.Closer
 	exited chan struct{}
 	app    bool
 }
 
-func Open(url, browser string) (*Window, error) {
-	args, app, err := System().Command(url, browser)
+func Open(o Options) (*Window, error) {
+	f := System()
+	if o.Fade > 0 && o.Browser == "" && native.Supported {
+		w, err := f.native(o)
+		if err == nil {
+			return w, nil
+		}
+		if o.Log != nil {
+			fmt.Fprintln(o.Log, "heynestor : fenêtre transparente indisponible :", err)
+		}
+	}
+	args, app, err := f.Command(o.URL, o.Browser)
 	if err != nil {
 		return nil, err
 	}
 	w := &Window{cmd: exec.Command(args[0], args[1:]...), exited: make(chan struct{}), app: app}
+	if err := w.start(); err != nil {
+		return nil, err
+	}
+	return w, nil
+}
+
+func (w *Window) start() error {
 	ownGroup(w.cmd)
 	if err := w.cmd.Start(); err != nil {
-		return nil, err
+		return err
 	}
 	go func() {
 		_ = w.cmd.Wait()
 		close(w.exited)
 	}()
-	return w, nil
+	return nil
+}
+
+func (f Finder) native(o Options) (*Window, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	dir := filepath.Join(f.Cache, "heynestor")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	ask, err := json.Marshal(native.Options{
+		URL:   o.URL + "?fade=" + strconv.FormatInt(o.Fade.Milliseconds(), 10),
+		Class: f.Class,
+		Place: filepath.Join(dir, f.Class+".json"),
+	})
+	if err != nil {
+		return nil, err
+	}
+	w := &Window{cmd: exec.Command(exe, native.Command), exited: make(chan struct{}), app: true}
+	w.cmd.Env = append(os.Environ(), "GODEBUG=asyncpreemptoff=1")
+	stdin, err := w.cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	w.stdin = stdin
+	r, out, err := os.Pipe()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	w.cmd.Stdout = out
+	var problem tail
+	w.cmd.Stderr = &problem
+	err = w.start()
+	out.Close()
+	if err != nil {
+		return nil, err
+	}
+	answer := make(chan string, 1)
+	go func() {
+		line, _ := bufio.NewReader(r).ReadString('\n')
+		answer <- strings.TrimSpace(line)
+	}()
+	if _, err := stdin.Write(append(ask, '\n')); err != nil {
+		w.stop()
+		return nil, err
+	}
+	select {
+	case line := <-answer:
+		if line == native.Ready {
+			return w, nil
+		}
+		w.stop()
+		return nil, errors.New(problem.last("arrêt au lancement"))
+	case <-time.After(readyWait):
+		w.stop()
+		return nil, errors.New("aucune réponse")
+	}
 }
 
 func (w *Window) Close() {
@@ -152,6 +246,13 @@ func (w *Window) Close() {
 	case <-w.exited:
 		return
 	case <-time.After(700 * time.Millisecond):
+	}
+	w.stop()
+}
+
+func (w *Window) stop() {
+	if w.stdin != nil {
+		w.stdin.Close()
 	}
 	terminate(w.cmd)
 	select {
