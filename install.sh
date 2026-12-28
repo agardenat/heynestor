@@ -80,7 +80,12 @@ main() {
   case "$kind" in
     deb)
       chmod 644 "$tmp/$name"
-      as_root apt-get install -y -q "$tmp/$name" </dev/null
+      if ! as_root apt-get install -y -q "$tmp/$name" </dev/null; then
+        say "nouvel essai après mise à jour de la liste des paquets"
+        as_root apt-get update -q </dev/null || true
+        as_root apt-get install -y -q "$tmp/$name" </dev/null ||
+          as_root apt-get install -y -q --no-install-recommends "$tmp/$name" </dev/null
+      fi
       bin=/usr/bin
       ;;
     rpm)
